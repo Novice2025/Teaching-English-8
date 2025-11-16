@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>American Slang Flashcards</title>
+    <!-- Load Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* Dark Mode Background (gray-900) */
+            color: #f3f4f6; /* Light text for dark mode (gray-100) */
+        }
+        /* Custom CSS for 3D Flip Effect */
+        .flashcard-container {
+            perspective: 1000px;
+        }
+        .flashcard {
+            width: 100%;
+            /* AUMENTADO: Mais espaço para o texto não ser cortado */
+            height: 400px; 
+            transform-style: preserve-3d;
+            transition: transform 0.8s;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 1rem; /* rounded-xl */
+            padding: 1.5rem; /* p-6 */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .card-front {
+            background-color: #374151; /* Darker gray for card front (gray-700) */
+            color: #f3f4f6;
+        }
+        .card-back {
+            background-color: #4f46e5; /* indigo-600 */
+            color: white;
+            transform: rotateY(180deg);
+        }
+        .question-input {
+            transition: all 0.3s;
+            background-color: #4b5563; /* Input background (gray-600) */
+            color: #f3f4f6;
+            border-color: #6366f1; /* indigo-500 */
+        }
+        .question-input:focus {
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.5); /* indigo-600 shadow */
+        }
+        .matching-pair {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px dashed #4b5563; /* Darker divider */
+        }
+        .matching-select {
+            transition: all 0.2s;
+            background-color: #4b5563;
+            color: #f3f4f6;
+            min-width: 180px; /* Garante que o select não seja muito pequeno */
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div id="app" class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <header class="bg-indigo-800 p-6 rounded-xl shadow-2xl text-white mb-10">
+            <h1 class="text-4xl font-extrabold mb-2">
+                Dicionário Interativo de Gírias
+            </h1>
+            <p class="text-lg opacity-90">
+                Clique em qualquer cartão para virar e ver os exemplos e a equivalência em Português.
+            </p>
+        </header>
+
+        <!-- Flashcards Grid -->
+        <h2 class="text-2xl font-bold text-gray-100 mb-4 border-b-2 pb-2 border-indigo-500">Flashcards (Termos e Contexto)</h2>
+        <main class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="flashcard-grid">
+            <!-- Flashcards will be injected here by JavaScript -->
+        </main>
+
+        <!-- Matching Exercise Section (DYNAMIC) -->
+        <section id="matching-exercise-section" class="mt-20">
+            <h2 class="text-3xl font-extrabold text-indigo-400 mb-6">
+                📝 Exercício de Correspondência Rápida (Dinâmico)
+            </h2>
+            <p class="text-gray-300 mb-8 max-w-4xl">
+                Selecione a definição correta em português que corresponde a cada gíria em inglês na lista.
+            </p>
+
+            <!-- Score Area -->
+            <div id="matching-score-area" class="mb-4 p-4 bg-indigo-900 rounded-lg hidden text-gray-100"></div>
+
+            <div id="matching-list" class="bg-gray-800 p-6 rounded-xl shadow-lg border-t-4 border-indigo-500 text-gray-100">
+                <!-- Matching pairs will be injected here by JavaScript -->
+            </div>
+
+            <button onclick="checkMatchingAnswers()" id="check-matching-button"
+                    class="mt-8 px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-md hover:bg-green-700 transition duration-300 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-green-500 focus:ring-opacity-50">
+                Verificar Respostas
+            </button>
+            <button onclick="renderMatchingExercise()" id="reset-matching-button"
+                    class="mt-8 ml-4 px-6 py-3 bg-gray-500 text-white font-bold rounded-lg shadow-md hover:bg-gray-600 transition duration-300 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-gray-400 focus:ring-opacity-50">
+                Reiniciar
+            </button>
+        </section>
+
+        <!-- Contextual Exercise Section (Interactive Fill-in-the-Blanks) -->
+        <section id="exercise-section" class="mt-20">
+            <h2 class="text-3xl font-extrabold text-indigo-400 mb-6">
+                🧠 Desafio de Aplicação Contextual (Checagem Interativa!)
+            </h2>
+            <p class="text-gray-300 mb-8 max-w-4xl">
+                Para cada cenário, digite a **gíria em inglês exata** que melhor se encaixa na lacuna. Clique em **"Checar"** para feedback instantâneo e explicação.
+            </p>
+
+            <div id="exercise-list" class="space-y-6 bg-gray-800 p-6 rounded-xl shadow-lg border-t-4 border-indigo-500 text-gray-100">
+                <!-- Questions will be injected here by JavaScript -->
+            </div>
+
+            <button onclick="resetContextualExercise()" 
+                    class="mt-8 px-6 py-3 bg-indigo-600 text-white font-bold rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50">
+                Resetar Exercício
+            </button>
+        </section>
+
+
+        <footer class="mt-16 text-center text-sm text-gray-500 border-t border-gray-700 pt-8">
+            <p>**&copy; 2025. Slang Flashcards by Daby. Keep practicing!**</p>
+        </footer>
+    </div>
+
+    <script>
+        const slangData = [
+            {
+                term: "have a crush on",
+                meaning: "To be extremely infatuated with someone",
+                ptEquivalent: "Estar apaixonado(a), Ter uma queda por",
+                example1Pt: "Acho que a Ana começou a **have a crush on** o novo colega de trabalho.",
+                example2En: "I think he might have a crush on the barista, he visits the coffee shop three times a day.",
+                challengeScenario: "O João não para de falar da Maria. Claramente ele _______ ela.",
+                rationale: "Significa estar romanticamente infatuado ou ter sentimentos fortes por alguém."
+            },
+            {
+                term: "cut it out!",
+                meaning: "Stop it!",
+                ptEquivalent: "Para com isso!, Chega!",
+                example1Pt: "Por favor, **cut it out!** Estou tentando me concentrar aqui.",
+                example2En: "The kids were screaming in the living room, so their mom told them to **cut it out!**",
+                challengeScenario: "As crianças estavam fazendo muito barulho e brigando. A mãe gritou: '_______! Eu já disse para pararem!'",
+                rationale: "Uma interjeição usada para ordenar que alguém pare de fazer algo irritante."
+            },
+            {
+                term: "dead",
+                meaning: "Very tired",
+                ptEquivalent: "Morto de cansaço, Exausto",
+                example1Pt: "Depois de correr a maratona, eu estava **dead** e fui direto para a cama.",
+                example2En: "I worked a double shift today; I'm absolutely **dead**.",
+                challengeScenario: "Ele acabou de voltar de uma longa viagem de carro de 12 horas. 'Estou _______,' ele disse, caindo no sofá.",
+                rationale: "Usado informalmente como um intensificador para 'muito cansado' ou 'exausto'."
+            },
+            {
+                term: "dork",
+                meaning: "An unfashionable and awkward male",
+                ptEquivalent: "Idiota, Bocó, Desajeitado",
+                example1Pt: "Ele se vestiu como um **dork** total para a festa de gala.",
+                example2En: "He tripped walking up the stage; what a **dork**!",
+                challengeScenario: "O colega de trabalho derrubou o café em si mesmo e começou a gaguejar. Todos pensaram: 'Que _______!'",
+                rationale: "Um termo levemente depreciativo para uma pessoa socialmente estranha ou desajeitada."
+            },
+            {
+                term: "dorm",
+                meaning: "Dormitory",
+                ptEquivalent: "Dormitório (residência estudantil)",
+                example1Pt: "Vamos visitar o **dorm** do meu irmão mais velho na faculdade.",
+                example2En: "Living in the **dorm** during my freshman year was a great experience.",
+                challengeScenario: "Durante o primeiro ano da faculdade, a maioria dos alunos viveu no _______ do campus.",
+                rationale: "A forma abreviada e comum de se referir a um dormitório universitário."
+            },
+            {
+                term: "dough",
+                meaning: "Money",
+                ptEquivalent: "Grana, Dinheiro, Massa (sentido figurado)",
+                example1Pt: "Ele precisa de muito **dough** para comprar aquela moto nova.",
+                example2En: "We need to raise some serious **dough** if we want to start that business.",
+                challengeScenario: "Para financiar o projeto, a equipe precisava arrecadar muito mais _______ do que o esperado.",
+                rationale: "Um termo de gíria casual para dinheiro."
+            },
+            {
+                term: "down in the dumps",
+                meaning: "Depressed",
+                ptEquivalent: "Triste, Deprimido, Cabisbaixo",
+                example1Pt: "Desde que perdeu o emprego, ele está **down in the dumps**.",
+                example2En: "Don't be **down in the dumps**, things will get better soon.",
+                challengeScenario: "Ela não saiu de casa o dia todo e parece estar muito _______ por causa do tempo chuvoso.",
+                rationale: "Uma expressão idiomática que significa estar muito triste ou deprimido."
+            },
+            {
+                term: "drop in",
+                meaning: "To visit unexpectedly",
+                ptEquivalent: "Fazer uma visita rápida, Aparecer sem avisar",
+                example1Pt: "Estávamos na área, então decidimos **drop in** na sua casa para dizer 'oi'.",
+                example2En: "Feel free to **drop in** any time if you're passing through town.",
+                challengeScenario: "Ele estava passando pela vizinhança e decidiu _______ no escritório do amigo para um café rápido.",
+                rationale: "Significa fazer uma visita informal e não agendada."
+            },
+            {
+                term: "fire up",
+                meaning: "To get excited about something; to motivate",
+                ptEquivalent: "Ficar animado, Motivar, Ligar (algo)",
+                example1Pt: "O treinador tentou **fire up** o time antes do grande jogo.",
+                example2En: "The promise of a bonus really **fired up** the sales team.",
+                challengeScenario: "O discurso motivacional do líder ajudou a _______ os funcionários a baterem a meta.",
+                rationale: "Significa estimular o entusiasmo ou a motivação em alguém."
+            },
+            {
+                term: "fix up",
+                meaning: "To arrange a date for a friend",
+                ptEquivalent: "Arranjar um encontro (para alguém), Consertar",
+                example1Pt: "Minha amiga tentou **fix up** um encontro entre mim e o irmão dela.",
+                example2En: "Can you **fix up** a date for me with your cousin?",
+                challengeScenario: "Conhecendo os dois serem solteiros, ela tentou _______ um encontro romântico entre eles.",
+                rationale: "Neste contexto, é um verbo frasal que significa 'combinar um encontro'."
+            },
+            {
+                term: "fed up",
+                meaning: "Disgusted with; tired of",
+                ptEquivalent: "Estar de saco cheio, Cansado(a), Farto(a)",
+                example1Pt: "Estou **fed up** com todo esse drama no trabalho.",
+                example2En: "I'm **fed up** with this rainy weather; I wish the sun would come out.",
+                challengeScenario: "Depois de esperar por duas horas na fila, ele estava _______ e foi embora.",
+                rationale: "Usado para expressar exaustão ou nojo de uma situação contínua."
+            },
+            {
+                term: "freak out",
+                meaning: "To lose control of oneself",
+                ptEquivalent: "Surtar, Perder o controle, Enlouquecer (emocionalmente)",
+                example1Pt: "Quando viu a aranha gigante, ela começou a **freak out**.",
+                example2En: "Don't **freak out** when you see the price; it's a bit high.",
+                challengeScenario: "A notícia de última hora sobre a fusão fez o mercado de ações _______ totalmente.",
+                rationale: "Significa ter uma reação emocional forte e descontrolada, como pânico ou raiva."
+            },
+            {
+                term: "fuzzbuster",
+                meaning: "Device used to determine when police are using radar to detect speeding drivers",
+                ptEquivalent: "Detector de radar (para polícia)",
+                example1Pt: "Os caminhoneiros usam um **fuzzbuster** para evitar multas de velocidade.",
+                example2En: "My dad used to have a **fuzzbuster** installed in his old car.",
+                challengeScenario: "Antes de uma longa viagem, alguns motoristas de carro instalam um _______ para serem avisados sobre radares policiais.",
+                rationale: "Gíria para um detector de radar, um dispositivo que identifica sinais da polícia."
+            },
+            {
+                term: "geek",
+                meaning: "Unattractive, unstylish, socially inept person (often associated with computers or niche interests)",
+                ptEquivalent: "Nerd, Tímido, Gênio (no sentido de 'excêntrico')",
+                example1Pt: "Ele é um **geek** de tecnologia, sabe tudo sobre programação.",
+                example2En: "The quiet student was often labeled a **geek** because he only talked about science fiction.",
+                challengeScenario: "O novo funcionário de TI é um verdadeiro _______, mas é um gênio com códigos.",
+                rationale: "Termo para alguém obsessivo por um nicho específico (geralmente tecnologia) e socialmente estranho."
+            },
+            {
+                term: "get a kick out of",
+                meaning: "Find someone or something amusing or enjoyable",
+                ptEquivalent: "Achar graça, Curti, Gostar muito de",
+                example1Pt: "Eu sempre **get a kick out of** assistir filmes antigos dos anos 80.",
+                example2En: "My grandpa still **gets a kick out of** watching silly cartoon shows.",
+                challengeScenario: "Meu irmão mais novo sempre _______ dos vídeos de gatos engraçados na internet.",
+                rationale: "Significa achar algo muito divertido, prazeroso ou hilário."
+            },
+            {
+                term: "get on someone’s case",
+                meaning: "To annoy, criticize, or harass a person continually",
+                ptEquivalent: "Pegar no pé, Encher o saco, Criticar sem parar",
+                example1Pt: "O chefe vive **getting on my case** sobre relatórios atrasados.",
+                example2En: "Stop **getting on my case** about the dishes; I'll do them later!",
+                challengeScenario: "Ele odeia quando seu colega de quarto começa a _______ sobre a bagunça na cozinha.",
+                rationale: "Uma expressão que significa criticar, incomodar ou repreender alguém repetidamente."
+            },
+            {
+                term: "get off someone’s case",
+                meaning: "To stop annoying a person",
+                ptEquivalent: "Sair do pé, Parar de encher o saco",
+                example1Pt: "Por favor, **get off my case**! Eu já entendi a mensagem.",
+                example2En: "If you just finish the job, your manager will **get off your case**.",
+                challengeScenario: "Após entregar o relatório, o funcionário pediu ao chefe para finalmente _______.",
+                rationale: "O oposto de 'get on someone's case', significa parar de criticar ou incomodar."
+            },
+            {
+                term: "give someone a break",
+                meaning: "To stop criticizing or teasing, or to provide a chance/rest",
+                ptEquivalent: "Dar um tempo, Deixar em paz, Dar uma chance",
+                example1Pt: "Ele cometeu um erro, mas **give him a break**, ele é novo na empresa.",
+                example2En: "Just **give her a break**; she's been working non-stop for twelve hours.",
+                challengeScenario: "Eles estavam zombando dele pela queda. Ele implorou: 'Pessoal, _______! Foi sem querer!'",
+                rationale: "Significa parar de ser duro ou crítico com alguém, ou oferecer uma pausa."
+            },
+            {
+                term: "Give me a break!",
+                meaning: "Expresses disbelief or exasperation",
+                ptEquivalent: "Ah, qual é!, Me poupe!, Não acredito!",
+                example1Pt: "Você gastou mil reais em um par de meias? **Give me a break!**",
+                example2En: "He said he finished all the work in five minutes? **Give me a break!**",
+                challengeScenario: "O político prometeu reduzir impostos em 90%. O jornalista pensou: '_______! Isso é impossível!'",
+                rationale: "Uma interjeição de descrença, sarcasmo ou exasperação."
+            },
+            {
+                term: "Give someone a buzz",
+                meaning: "To call someone on the telephone",
+                ptEquivalent: "Dar um toque, Ligar para alguém",
+                example1Pt: "Quando você chegar lá, **give me a buzz** para eu saber que está seguro.",
+                example2En: "I'll **give you a buzz** when the meeting is over to discuss the details.",
+                challengeScenario: "Antes de sair do trabalho, ligue para sua esposa para avisar. 'Vou _______ assim que terminar'.",
+                rationale: "Um modo casual de dizer 'ligar para alguém'."
+            },
+            {
+                term: "goofing off",
+                meaning: "Acting silly; doing something that has no particular purpose",
+                ptEquivalent: "Fazer bobagem, Vadiar, Matar tempo",
+                example1Pt: "Pare de **goofing off** e comece a estudar para a prova.",
+                example2En: "The students were **goofing off** in the back of the classroom instead of listening to the lecture.",
+                challengeScenario: "O gerente pegou a equipe _______ e não trabalhando, então ele os repreendeu.",
+                rationale: "Significa perder tempo ou comportar-se de maneira boba e improdutiva."
+            },
+            {
+                term: "give up",
+                meaning: "To quit",
+                ptEquivalent: "Desistir, Abandonar, Entregar os pontos",
+                example1Pt: "Ele estava quase completando o projeto, mas decidiu **give up** no último minuto.",
+                example2En: "No matter how hard it gets, never **give up** on your dreams.",
+                challengeScenario: "O jogo de xadrez estava muito difícil, mas ele se recusou a _______ e continuou lutando.",
+                rationale: "Um verbo frasal que significa parar de tentar ou abandonar uma atividade."
+            },
+            {
+                term: "go bananas",
+                meaning: "To be so excited that one loses control of oneself",
+                ptEquivalent: "Surtar, Pirar, Enlouquecer de emoção",
+                example1Pt: "Quando o time marcou, a multidão começou a **go bananas**.",
+                example2En: "The kids will **go bananas** when they see all the presents under the tree.",
+                challengeScenario: "A multidão no show começou a _______ quando o vocalista principal apareceu no palco.",
+                rationale: "Uma expressão que significa ficar extremamente excitado, entusiasmado ou furioso (emocionalmente descontrolado)."
+            },
+            {
+                term: "gross",
+                meaning: "Something crude, usually unpleasant or disgusting",
+                ptEquivalent: "Nojento, Repugnante, Bruto (no sentido de rude)",
+                example1Pt: "Achei a piada dele totalmente **gross** e de mau gosto.",
+                example2En: "That smell coming from the trash can is absolutely **gross**.",
+                challengeScenario: "O cheiro do lixo que ficou no sol o dia todo era realmente _______.",
+                rationale: "Usado para descrever algo que causa repulsa ou é vulgar."
+            },
+            {
+                term: "hang in there",
+                meaning: "Keep trying; do not be discouraged",
+                ptEquivalent: "Aguentar firme, Não desista, Mantenha a calma",
+                example1Pt: "Eu sei que é difícil, mas você tem que **hang in there** mais um pouco.",
+                example2En: "Just **hang in there** for a few more weeks until the semester ends.",
+                challengeScenario: "O processo estava longo e tedioso. O colega o aconselhou: 'Apenas _______, a conclusão está próxima.'",
+                rationale: "Uma frase de encorajamento para persistir apesar das dificuldades."
+            },
+            {
+                term: "hang out",
+                meaning: "To waste time or a regular meeting place for friends",
+                ptEquivalent: "Sair (com amigos), Passar tempo junto, Ponto de encontro",
+                example1Pt: "Nós costumávamos **hang out** naquele café todos os sábados.",
+                example2En: "Where do you guys usually **hang out** on Friday nights?",
+                challengeScenario: "Os adolescentes decidiram _______ no shopping depois da escola para jogar videogame.",
+                rationale: "Significa passar tempo socializando em um local ou com amigos, de forma casual."
+            },
+            {
+                term: "hit the sack",
+                meaning: "To go to bed",
+                ptEquivalent: "Cair na cama, Ir dormir",
+                example1Pt: "Estou exausto. Acho que vou **hit the sack** agora.",
+                example2En: "It's midnight, time for me to **hit the sack**.",
+                challengeScenario: "Após um dia de trabalho muito longo, tudo o que ele queria era _______ e dormir.",
+                rationale: "Uma expressão casual para 'ir para a cama'."
+            }
+        ];
+
+        // --- Helper Function for Shuffling ---
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Function to render all flashcards
+        function renderFlashcards() {
+            const grid = document.getElementById('flashcard-grid');
+            grid.innerHTML = ''; // Clear existing content
+
+            slangData.forEach(data => {
+                const container = document.createElement('div');
+                container.classList.add('flashcard-container');
+
+                const card = document.createElement('div');
+                card.classList.add('flashcard');
+                card.onclick = () => card.classList.toggle('flipped');
+
+                // Card Front (Expression and Meaning)
+                const front = document.createElement('div');
+                front.classList.add('card-face', 'card-front', 'shadow-xl', 'border-b-4', 'border-indigo-500');
+                front.innerHTML = `
+                    <p class="text-xs font-semibold text-gray-400">Gíria (Clique para Virar)</p>
+                    <p class="text-3xl font-black text-indigo-400 mb-3">${data.term}</p>
+                    <p class="text-lg text-gray-200">**${data.meaning}**</p>
+                `;
+
+                // Card Back (Walkthroughs and Equivalent)
+                const back = document.createElement('div');
+                back.classList.add('card-face', 'card-back', 'shadow-xl');
+                back.innerHTML = `
+                    <p class="text-xs font-bold text-indigo-200 mb-1">Equivalente em Português:</p>
+                    <p class="text-2xl font-extrabold mb-4">${data.ptEquivalent}</p>
+
+                    <p class="text-xs font-bold text-indigo-300">Exemplo 1 (Português + Gíria)</p>
+                    <p class="text-base italic mb-3 leading-snug">"${data.example1Pt.replace(data.term, `**${data.term}**`)}"</p>
+                    
+                    <p class="text-xs font-bold text-indigo-300">Exemplo 2 (English)</p>
+                    <p class="text-base italic leading-snug">"${data.example2En.replace(data.term, `**${data.term}**`)}"</p>
+                `;
+                
+                card.appendChild(front);
+                card.appendChild(back);
+                container.appendChild(card);
+                grid.appendChild(container);
+            });
+        }
+        
+        // --- Matching Exercise Functions ---
+
+        function renderMatchingExercise() {
+            const matchingList = document.getElementById('matching-list');
+            matchingList.innerHTML = '';
+            
+            // Create a copy of the slang data for the exercise
+            let matchingData = [...slangData];
+            shuffleArray(matchingData); // Shuffle the terms (English column)
+
+            // Create a list of all Portuguese equivalents (answers)
+            let ptOptions = slangData.map(data => data.ptEquivalent);
+            shuffleArray(ptOptions); // Shuffle the options in the select boxes
+
+            matchingData.forEach((data, index) => {
+                const pairDiv = document.createElement('div');
+                pairDiv.classList.add('matching-pair');
+                pairDiv.dataset.correctPt = data.ptEquivalent; // Store the correct answer
+
+                // Left side: English Term (Slang)
+                const termSpan = document.createElement('span');
+                termSpan.classList.add('font-bold', 'text-lg', 'text-indigo-400');
+                termSpan.textContent = data.term;
+
+                // Right side: Portuguese Select Box
+                const select = document.createElement('select');
+                select.id = `match-${index}`;
+                select.classList.add('matching-select', 'p-2', 'rounded-md', 'border-2', 'border-gray-600', 'hover:border-indigo-400', 'transition');
+                
+                // Default option
+                const defaultOption = document.createElement('option');
+                defaultOption.value = "";
+                defaultOption.textContent = "Selecione a Definição...";
+                select.appendChild(defaultOption);
+
+                // Add shuffled options
+                ptOptions.forEach(optionText => {
+                    const option = document.createElement('option');
+                    option.value = optionText;
+                    option.textContent = optionText;
+                    select.appendChild(option);
+                });
+
+                pairDiv.appendChild(termSpan);
+                pairDiv.appendChild(select);
+                matchingList.appendChild(pairDiv);
+            });
+            
+            // Reset score area and button
+            document.getElementById('matching-score-area').classList.add('hidden');
+            document.getElementById('check-matching-button').disabled = false;
+            document.getElementById('check-matching-button').classList.remove('bg-gray-500', 'hover:bg-gray-600');
+            document.getElementById('check-matching-button').classList.add('bg-green-600', 'hover:bg-green-700');
+        }
+
+        function checkMatchingAnswers() {
+            const pairs = document.querySelectorAll('#matching-list .matching-pair');
+            let correctCount = 0;
+            
+            pairs.forEach((pair, index) => {
+                const select = document.getElementById(`match-${index}`);
+                const termSpan = pair.querySelector('span');
+                const correctPt = pair.dataset.correctPt;
+                const selectedValue = select.value;
+                
+                // Reset dynamic styling
+                select.classList.remove('border-green-500', 'border-red-500', 'bg-red-800', 'bg-green-800');
+                termSpan.classList.remove('line-through', 'text-green-400', 'text-red-400');
+                termSpan.classList.add('text-indigo-400');
+                
+                // Remove previous hints
+                const hint = pair.querySelector('.hint-message');
+                if (hint) {
+                    pair.removeChild(hint);
+                }
+
+                if (selectedValue === correctPt) {
+                    // Correct
+                    select.classList.add('border-green-500', 'bg-green-800');
+                    termSpan.classList.remove('text-indigo-400');
+                    termSpan.classList.add('text-green-400');
+                    correctCount++;
+                } else {
+                    // Incorrect
+                    select.classList.add('border-red-500', 'bg-red-800');
+                    termSpan.classList.remove('text-indigo-400');
+                    termSpan.classList.add('text-red-400');
+                    
+                    // Show correct answer hint
+                    const hint = document.createElement('small');
+                    hint.classList.add('hint-message', 'block', 'text-sm', 'text-indigo-300', 'mt-1', 'font-semibold');
+                    hint.innerHTML = `**Correto:** ${correctPt}`;
+                    pair.appendChild(hint);
+                }
+                
+                // Disable selection after checking
+                select.disabled = true;
+            });
+
+            const total = pairs.length;
+            const scoreArea = document.getElementById('matching-score-area');
+            scoreArea.innerHTML = `
+                <p class="text-xl font-bold">Resultado do Exercício de Correspondência:</p>
+                <p class="text-3xl font-extrabold mt-2 ${correctCount === total ? 'text-green-400' : 'text-yellow-300'}">${correctCount} de ${total} corretos!</p>
+            `;
+            scoreArea.classList.remove('hidden');
+            
+            // Disable the Check button
+            document.getElementById('check-matching-button').disabled = true;
+            document.getElementById('check-matching-button').classList.remove('bg-green-600', 'hover:bg-green-700');
+            document.getElementById('check-matching-button').classList.add('bg-gray-500', 'hover:bg-gray-600');
+        }
+
+
+        // --- Contextual Exercise Functions (INTERACTIVE) ---
+
+        function renderContextualExercise() {
+            const exerciseList = document.getElementById('exercise-list');
+            exerciseList.innerHTML = '';
+
+            slangData.forEach((data, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.classList.add('p-4', 'border', 'border-gray-700', 'rounded-lg', 'bg-gray-700'); 
+                
+                const questionText = document.createElement('p');
+                questionText.classList.add('text-lg', 'font-semibold', 'text-gray-100', 'mb-3');
+                questionText.innerHTML = `**${index + 1}.** No contexto: _"${data.challengeScenario.replace('_______', '__(_______)__')}"_`;
+                
+                const inputGroup = document.createElement('div');
+                // Use items-stretch for aligning input and button height
+                inputGroup.classList.add('flex', 'items-stretch', 'space-x-3', 'mb-3'); 
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = `q-${index}`;
+                input.placeholder = 'Digite a gíria em inglês exata...';
+                // Input styling with dark mode focus ring and background
+                input.classList.add('question-input', 'flex-grow', 'p-2', 'border', 'rounded-lg', 'text-sm', 'focus:ring-2', 'focus:ring-indigo-500', 'focus:border-indigo-500');
+
+                const checkButton = document.createElement('button');
+                checkButton.id = `check-btn-${index}`;
+                checkButton.textContent = 'Checar';
+                checkButton.onclick = () => checkContextualAnswer(index);
+                // Button styling
+                checkButton.classList.add('px-4', 'py-2', 'bg-indigo-600', 'text-white', 'font-bold', 'rounded-lg', 'shadow-md', 'hover:bg-indigo-700', 'transition', 'duration-300', 'flex-shrink-0', 'whitespace-nowrap');
+
+
+                inputGroup.appendChild(input);
+                inputGroup.appendChild(checkButton);
+                
+                const answerArea = document.createElement('div');
+                answerArea.id = `a-${index}`;
+                // Base classes for the feedback area
+                answerArea.classList.add('answer-area', 'mt-2', 'p-3', 'border-l-4', 'rounded-md', 'text-gray-200', 'hidden'); 
+
+                questionDiv.appendChild(questionText);
+                questionDiv.appendChild(inputGroup);
+                questionDiv.appendChild(answerArea);
+                exerciseList.appendChild(questionDiv);
+            });
+        }
+
+        function checkContextualAnswer(index) {
+            const data = slangData[index];
+            const input = document.getElementById(`q-${index}`);
+            const checkButton = document.getElementById(`check-btn-${index}`);
+            const answerArea = document.getElementById(`a-${index}`);
+
+            const userAnswer = input.value.trim().toLowerCase();
+            const correctAnswer = data.term.toLowerCase().trim();
+            
+            // Remove all previous feedback classes from input and button
+            input.classList.remove('border-green-500', 'border-red-500', 'border-yellow-500');
+            checkButton.classList.remove('bg-green-600', 'bg-red-600', 'hover:bg-green-700', 'hover:bg-red-700');
+            checkButton.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+            
+            // Clear previous answer area content/styling
+            answerArea.classList.add('hidden');
+            answerArea.classList.remove('bg-green-900/50', 'border-green-500', 'text-green-300', 'bg-red-900/50', 'border-red-500', 'text-red-300', 'bg-yellow-900/50', 'border-yellow-500', 'text-yellow-300');
+
+
+            if (userAnswer === '') {
+                // Input is empty
+                input.classList.add('border-yellow-500');
+                answerArea.innerHTML = `<p class="font-bold">⚠️ <span class="text-yellow-300">Por favor, digite uma resposta antes de checar.</span></p>`;
+                answerArea.classList.add('bg-yellow-900/50', 'border-yellow-500', 'text-yellow-300');
+                answerArea.classList.remove('hidden');
+                
+            } else if (userAnswer === correctAnswer) {
+                // Correct Answer
+                input.classList.add('border-green-500');
+                input.disabled = true;
+                checkButton.disabled = true;
+                checkButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                checkButton.classList.add('bg-green-600', 'hover:bg-green-700');
+                checkButton.textContent = 'Correto!';
+                
+                answerArea.innerHTML = `
+                    <p class="font-bold text-green-300">✅ **Correto!**</p>
+                    <p class="text-sm">**Explicação:** ${data.rationale}</p>
+                `;
+                answerArea.classList.add('bg-green-900/50', 'border-green-500');
+                answerArea.classList.remove('hidden');
+
+            } else {
+                // Incorrect Answer
+                input.classList.add('border-red-500');
+                checkButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                checkButton.classList.add('bg-red-600', 'hover:bg-red-700');
+                
+                // Show the correct answer and rationale
+                answerArea.innerHTML = `
+                    <p class="font-bold text-red-300">❌ **Incorreto.**</p>
+                    <p class="font-bold">A Gíria Correta é: <span class="text-indigo-400">${data.term}</span></p>
+                    <p class="text-sm">**Explicação:** ${data.rationale}</p>
+                `;
+                answerArea.classList.add('bg-red-900/50', 'border-red-500');
+                answerArea.classList.remove('hidden');
+                
+                // Return button to default state after a short delay
+                setTimeout(() => {
+                    if (!checkButton.disabled) { // Only change back if it wasn't marked correct
+                        checkButton.classList.remove('bg-red-600', 'hover:bg-red-700');
+                        checkButton.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                    }
+                }, 1500);
+            }
+        }
+
+        function resetContextualExercise() {
+            renderContextualExercise();
+        }
+        
+        // --- Initialization ---
+
+        window.onload = () => {
+            renderFlashcards();
+            renderMatchingExercise();
+            renderContextualExercise();
+        };
+
+    </script>
+
+</body>
+</html>
